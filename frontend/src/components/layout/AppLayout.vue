@@ -1,6 +1,12 @@
 <template>
   <div class="flex h-screen overflow-hidden bg-surface-900 text-cream">
-    <div v-if="open" class="fixed inset-0 z-30 bg-black/50 md:hidden" @click="open = false" />
+    <button
+      v-if="open"
+      type="button"
+      class="fixed inset-0 z-30 border-0 bg-black/50 p-0 md:hidden"
+      aria-label="Close menu"
+      @click="open = false"
+    />
     <AppSidebar :open="open" @close="open = false" @navigate="open = false" />
     <div class="flex min-w-0 flex-1 flex-col">
       <header class="flex h-14 items-center gap-3 border-b border-mist/30 px-4 md:hidden">

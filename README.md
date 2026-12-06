@@ -24,6 +24,24 @@
   </a>
 </p>
 
+<p align="center">
+  <a href="https://sonarcloud.io/summary/new_code?id=cagatayuresin_observer-lite">
+    <img src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_observer-lite&metric=alert_status" alt="Quality Gate" />
+  </a>
+  <a href="https://sonarcloud.io/summary/new_code?id=cagatayuresin_observer-lite">
+    <img src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_observer-lite&metric=coverage" alt="Coverage" />
+  </a>
+  <a href="https://sonarcloud.io/summary/new_code?id=cagatayuresin_observer-lite">
+    <img src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_observer-lite&metric=reliability_rating" alt="Reliability" />
+  </a>
+  <a href="https://sonarcloud.io/summary/new_code?id=cagatayuresin_observer-lite">
+    <img src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_observer-lite&metric=security_rating" alt="Security" />
+  </a>
+  <a href="https://sonarcloud.io/summary/new_code?id=cagatayuresin_observer-lite">
+    <img src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_observer-lite&metric=sqale_rating" alt="Maintainability" />
+  </a>
+</p>
+
 ---
 
 ## Overview

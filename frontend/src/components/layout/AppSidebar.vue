@@ -57,8 +57,8 @@ defineEmits<{ close: []; navigate: [] }>()
 const auth = useAuthStore()
 const router = useRouter()
 
-function handleLogout() {
+async function handleLogout() {
   auth.logout()
-  router.push('/login')
+  await router.push('/login')
 }
 </script>

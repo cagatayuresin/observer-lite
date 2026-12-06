@@ -30,6 +30,9 @@ Work on `0.3.0-alpha` that is not on `main` yet.
 - Saving a monitor, including a change to its interval, no longer runs an extra check at once. A check you just triggered and a save no longer send two SSL warnings.
 - An SSL warning is sent at most once per monitor per UTC day, including after a restart.
 - `GET /api/docs` is closed unless `DEBUG` is on. It was never a Swagger UI.
+- Logout waits until the login route is open.
+- The mobile menu scrim is a button, so it can be closed from the keyboard.
+- The startup worker count reads `NonZeroUsize::get` directly.
 - Docs no longer describe Swagger, ReDoc, slowapi, APScheduler, or a `--workers` flag as the current app. `repeat_cron` is documented as stored and not applied.
 
 ## [0.2.3] — 2026-09-27

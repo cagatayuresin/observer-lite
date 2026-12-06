@@ -30,7 +30,7 @@ async fn main() {
         }
     };
     let workers = std::thread::available_parallelism()
-        .map(|count| count.get())
+        .map(std::num::NonZeroUsize::get)
         .unwrap_or(1);
     tracing::info!(
         %address,
