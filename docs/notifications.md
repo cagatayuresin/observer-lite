@@ -41,7 +41,9 @@ Common ports:
 | `465` | TLS from connection start. |
 | `25` | Plain SMTP or relay inside a private network. |
 
-After saving the channel, use the **Test** action before assigning it to production monitors.
+Port 587 always uses STARTTLS. Port 465 with encryption enabled uses TLS from the start of the connection. The **Encrypt connection** switch follows that rule.
+
+After saving the channel, use the **Test** action before assigning it to production monitors. The test mail, and the down, recovery, and SSL mails, come from HTML files. See [Email templates](email-templates/) to change them.
 
 ## Telegram Channels
 

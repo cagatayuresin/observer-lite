@@ -29,11 +29,10 @@ Docker images publish to GitHub Container Registry from the Docker workflow.
 
 Triggers:
 
-- Successful CI run on `main`
 - Push a tag matching `v*`
 - Manual workflow dispatch
 
-Successful CI runs on `main` update the moving `latest` and `main` tags. Version tags come from the root `VERSION` file and are published when you push a matching `v*` Git tag.
+A green CI run does not publish an image. The `v*` tag must match the root `VERSION` file. A stable version also updates `latest` and the major.minor tag. A prerelease version, one whose `VERSION` contains `-`, publishes only the exact version tags.
 
 Release flow:
 
@@ -73,14 +72,46 @@ Look for:
 The image healthcheck calls:
 
 ```text
-/api/docs
+/api/health
 ```
 
 Manual check:
 
 ```bash
-curl -fsS http://localhost:3000/api/docs >/dev/null
+curl -fsS http://localhost:3000/api/health
 ```
+
+`GET /api/docs` is off unless `DEBUG` is true. It is a three-field JSON note, not a Swagger page.
+
+## Load
+
+Watch the running container while it works:
+
+```bash
+docker stats observer-lite
+```
+
+The columns that matter are `CPU %` and `MEM USAGE`. A short burst against the health endpoint shows whether the process keeps up:
+
+```bash
+python3 - << 'PY'
+import concurrent.futures, time, urllib.request
+url = "http://127.0.0.1:3000/api/health"
+def once():
+    started = time.perf_counter()
+    with urllib.request.urlopen(url, timeout=5) as resp:
+        resp.read()
+    return (time.perf_counter() - started) * 1000
+started = time.perf_counter()
+with concurrent.futures.ThreadPoolExecutor(32) as pool:
+    samples = list(pool.map(lambda _: once(), range(400)))
+elapsed = time.perf_counter() - started
+samples.sort()
+print(f"{len(samples) / elapsed:.0f} req/s  p50 {samples[len(samples)//2]:.1f} ms  p95 {samples[int(len(samples)*0.95)]:.1f} ms")
+PY
+```
+
+Run `docker stats observer-lite` in another terminal during that burst. If CPU stays low and checks start queueing, raise `MAX_CONCURRENT_CHECKS`. If memory or open connections climb, lower it.
 
 ## Backups
 

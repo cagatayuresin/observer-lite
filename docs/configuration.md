@@ -11,11 +11,11 @@ Observer Lite is configured through environment variables. Most application sett
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `PORT` | No | `3000` | HTTP port used by Uvicorn inside the container. |
+| `PORT` | No | `3000` | HTTP port the process listens on. |
 | `SECRET_KEY` | Yes | none in Docker | Signing and encryption root secret. Use a long random value. |
 | `DATABASE_PATH` | No | `/data/observer.db` | SQLite database path. |
-| `DATABASE_URL` | No | `sqlite+aiosqlite:////data/observer.db` | Async SQLAlchemy database URL. |
-| `DEBUG` | No | `false` | Enables extra debug behavior when set to a boolean true value. |
+| `DEBUG` | No | `false` | Extra log detail. Also opens `GET /api/docs`. Leave it off in production. |
+| `MAX_CONCURRENT_CHECKS` | No | `32` | How many monitor checks may run at the same time. |
 
 ## Required Secret
 
@@ -82,36 +82,31 @@ location / {
 }
 ```
 
-## Worker Count
+## One process
 
-Run Observer Lite with one worker only.
+Run a single Observer Lite process against a database.
 
-The scheduler and SSE broadcaster are process-local. Multiple workers can duplicate checks, split dashboard events, and create confusing incident behavior.
+The scheduler and the live updates live in that process. A second container on the same database file duplicates checks and splits dashboard events. The image starts one binary. There is no worker flag.
 
-The bundled entrypoint already starts Uvicorn with:
+The process is already concurrent. Tokio uses one async worker per CPU for API requests. Outbound monitor checks are capped by `MAX_CONCURRENT_CHECKS` (default 32). Raise it when checks wait on each other. Lower it when the host runs out of sockets or the disk is busy. The startup log prints both numbers.
 
-```bash
---workers 1
+```yaml
+environment:
+  MAX_CONCURRENT_CHECKS: "32"
 ```
 
 ## GitHub Container Registry Tags
 
-Successful CI runs on `main` publish moving tags:
+A green CI run builds the image and checks `/api/health`. It does not push to GHCR.
 
-| Tag | Meaning |
+An image is published when you push a `v*` tag that matches the root `VERSION` file, or when you run the Docker workflow by hand.
+
+| Tag | When it is published |
 | --- | --- |
-| `latest` | Latest build from the default branch. |
-| `main` | Latest build from the `main` branch. |
+| `0.2.3` and `v0.2.3` | The tag matches `VERSION`. |
+| `0.2` and `latest` | The same tag, and `VERSION` has no prerelease suffix. |
 
-Release tags are published only when pushing a matching `v*` Git tag. Those release tags use the root `VERSION` file:
-
-| Tag | Meaning |
-| --- | --- |
-| `0.2.3` | Exact version from `VERSION`. |
-| `v0.2.3` | Git-style version tag. |
-| `0.2` | Major/minor convenience tag. |
-
-When creating a release tag, make it match `VERSION`:
+A prerelease such as `0.3.0-alpha.1` publishes `0.3.0-alpha.1` and `v0.3.0-alpha.1` only. It does not move `latest` or `0.3`.
 
 ```bash
 git tag v0.2.3
