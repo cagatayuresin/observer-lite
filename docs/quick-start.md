@@ -112,7 +112,7 @@ Save the monitor. The scheduler will start checking it automatically.
 Check that the app responds:
 
 ```bash
-curl -fsS http://localhost:3000/api/docs >/dev/null
+curl -fsS http://localhost:3000/api/health
 ```
 
 Check the image version label:

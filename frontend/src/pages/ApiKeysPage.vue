@@ -27,6 +27,11 @@
               <label class="label" for="api-key-name">Name</label>
               <input id="api-key-name" v-model="newName" class="input" placeholder="CI/CD pipeline" />
             </div>
+            <div>
+              <label class="label" for="api-key-expires">Expires</label>
+              <input id="api-key-expires" v-model="expiresOn" type="date" class="input" />
+              <p class="mt-1 text-xs text-mist">Leave empty and the key stays valid until you revoke it. A date lasts through that day.</p>
+            </div>
           </div>
           <div class="flex gap-3 mt-6">
             <button class="btn-primary" @click="createKey">Generate</button>
@@ -56,15 +61,19 @@ const toast = useToastStore()
 const keys = ref<{ id: number; name: string; key_prefix: string; last_used_at: string | null; expires_at: string | null }[]>([])
 const showCreate = ref(false)
 const newName = ref('')
+const expiresOn = ref('')
 const createdKey = ref('')
 
 onMounted(load)
 async function load() { const { data } = await apiKeysApi.list(); keys.value = data }
 async function createKey() {
-  const { data } = await apiKeysApi.create({ name: newName.value })
+  const payload: { name: string; expires_at?: string } = { name: newName.value }
+  if (expiresOn.value) payload.expires_at = `${expiresOn.value}T23:59:59Z`
+  const { data } = await apiKeysApi.create(payload)
   createdKey.value = data.raw_key
   showCreate.value = false
   newName.value = ''
+  expiresOn.value = ''
   await load()
 }
 async function deleteKey(id: number) {

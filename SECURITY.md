@@ -35,7 +35,7 @@ The following design decisions are documented to help security researchers under
 ### Authentication
 - Passwords are hashed with **bcrypt** (cost factor 12).
 - JWT access tokens expire in **15 minutes**; refresh tokens in **30 days**.
-- Failed login attempts are rate-limited to **5 per minute per IP** via `slowapi`.
+- Failed login attempts are rate-limited to **5 per minute per IP**.
 - The first-run admin account (`admin/admin`) is forced to change its password before any other action.
 
 ### Secrets at Rest
@@ -44,7 +44,7 @@ The following design decisions are documented to help security researchers under
 
 ### API Keys
 - Keys have the prefix `obs_` and are 64 hex characters long (256 bits of entropy).
-- Keys can be scoped to a user and have optional expiry dates.
+- Keys belong to the user who created them and can carry an expiry time. A request with an expired key is rejected and does not refresh `last_used_at`.
 
 ### Network
 - All monitor check results, incidents, and notifications are scoped to authenticated users.
@@ -60,7 +60,7 @@ The following design decisions are documented to help security researchers under
 
 ### Docker
 - The container runs as a non-root user when built with the provided `Dockerfile`.
-- `--workers 1` is required because APScheduler and the SSE broadcaster are in-process; running multiple workers would cause duplicate checks and missed events.
+- Run one process. The scheduler and the SSE broadcaster live in that process. A second copy of the binary on the same database would duplicate checks and split live updates.
 
 ## Known Limitations
 

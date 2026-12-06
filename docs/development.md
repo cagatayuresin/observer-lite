@@ -71,6 +71,14 @@ Do not commit generated `_site/` output.
 
 Probes live in `crates/observer/src/checkers`. The scheduler in `crates/observer/src/scheduler.rs` only reads the `monitors` table. Persisting a result and opening an incident stays in `crates/observer/src/services/checks.rs`. A checker returns a result; it does not write the database.
 
+## SonarQube Cloud and CodeQL
+
+Sonar does not see `0.3.0-alpha` by itself. Free SonarQube Cloud analyzes the main branch. Pull request analysis runs when the pull request targets main and CI has `SONAR_TOKEN`. Automatic analysis, the mode Sonar turns on when it only reads the GitHub repo, does not import a Rust coverage file. That is the "see the documentation" gap on the coverage page.
+
+Coverage is uploaded only by the CI scanner. The workflow writes `lcov.info` with `cargo llvm-cov` and `sonar-project.properties` points at it with `sonar.rust.lcov.reportPaths`. Add the token in GitHub: Settings, Secrets and variables, Actions, `SONAR_TOKEN`. In SonarQube Cloud, turn automatic analysis off for this project so it does not race the CI scan. A public project can apply for the free OSS plan, which adds branch analysis. Until then, look at the pull request check, not the alpha branch page.
+
+CodeQL's language is a GitHub setting, not a file in this repo. Open the repository, Settings, Code security, Code scanning, CodeQL default setup. Turn Python off and Rust on. The default setup still expects the old Python tree, so the Python job fails until that switch.
+
 ## Documentation Style
 
 - Write user-facing docs in English.

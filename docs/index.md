@@ -63,7 +63,7 @@ A planned downtime period that suppresses alert noise for selected monitors.
 
 - Set a long random `SECRET_KEY`.
 - Mount `/data` to persistent storage.
-- Keep `--workers 1`; the scheduler and SSE broadcaster are process-local.
+- Run one container per database. The scheduler and the live updates live in that process.
 - Put the app behind HTTPS when exposed to the internet.
 - Change the default `admin` password on first login.
 - Back up the SQLite database file regularly.

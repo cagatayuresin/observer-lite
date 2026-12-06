@@ -56,11 +56,20 @@ async fn create(
             "Name is required",
         ));
     }
-    let expires = match &body.expires_at {
-        Some(value) => Some(format_db(parse_db(value).ok_or_else(|| {
-            AppError::new(StatusCode::UNPROCESSABLE_ENTITY, "Invalid datetime")
-        })?)),
-        None => None,
+    let expires = match body.expires_at.as_deref().map(str::trim) {
+        Some(value) if !value.is_empty() => {
+            let parsed = parse_db(value).ok_or_else(|| {
+                AppError::new(StatusCode::UNPROCESSABLE_ENTITY, "Invalid datetime")
+            })?;
+            if parsed <= now() {
+                return Err(AppError::new(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "Expiry must be in the future",
+                ));
+            }
+            Some(format_db(parsed))
+        }
+        _ => None,
     };
     let (raw, hash, prefix) = generate_api_key();
     let stamp_now = format_db(now());

@@ -141,13 +141,23 @@ fn bearer(headers: &HeaderMap) -> Option<String> {
 
 async fn user_from_api_key(state: &AppState, raw: &str) -> AppResult<AuthUser> {
     let hash = hash_api_key(raw);
-    let row: Option<(i64,)> = sqlx::query_as("SELECT user_id FROM api_keys WHERE key_hash = ?")
-        .bind(&hash)
-        .fetch_optional(&state.db)
-        .await?;
-    let Some((user_id,)) = row else {
+    let row: Option<(i64, Option<String>)> =
+        sqlx::query_as("SELECT user_id, expires_at FROM api_keys WHERE key_hash = ?")
+            .bind(&hash)
+            .fetch_optional(&state.db)
+            .await?;
+    let Some((user_id, expires_at)) = row else {
         return Err(unauthorized());
     };
+    if let Some(raw) = expires_at
+        .as_deref()
+        .filter(|value| !value.trim().is_empty())
+    {
+        let still_valid = crate::timeutil::parse_db(raw).is_some_and(|expires| expires > now());
+        if !still_valid {
+            return Err(AppError::new(StatusCode::UNAUTHORIZED, "API key expired"));
+        }
+    }
     sqlx::query("UPDATE api_keys SET last_used_at = ? WHERE key_hash = ?")
         .bind(format_db(now()))
         .bind(&hash)

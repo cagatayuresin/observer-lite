@@ -201,7 +201,7 @@ observer-lite/
 
 ## API
 
-Interactive API documentation is available at `/api/docs` (Swagger UI) and `/api/redoc` (ReDoc) when the server is running.
+`GET /api/health` is the liveness check. `GET /api/docs` stays closed unless `DEBUG` is true, and it is not a Swagger page. The route list below is the API reference.
 
 Key endpoint groups:
 
@@ -274,7 +274,7 @@ Observer Lite is designed with security in mind:
 - JWT access tokens expire in **15 minutes**; refresh tokens in **30 days**
 - SMTP/Telegram credentials stored with **Fernet** symmetric encryption, key derived via PBKDF2
 - API key raw values shown once; only **SHA-256 hash** stored
-- Login endpoint rate-limited to **5 attempts / minute** per IP via slowapi
+- Login endpoint rate-limited to **5 attempts / minute** per IP
 
 Please report vulnerabilities privately — see [SECURITY.md](SECURITY.md) for the responsible disclosure process.
 

@@ -202,12 +202,15 @@ async fn health(State(state): State<AppState>) -> Json<Value> {
     Json(json!({"status": "ok", "version": state.settings.version}))
 }
 
-async fn docs(State(state): State<AppState>) -> Json<Value> {
-    Json(json!({
+async fn docs(State(state): State<AppState>) -> Result<Json<Value>, StatusCode> {
+    if !state.settings.debug {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    Ok(Json(json!({
         "title": state.settings.app_name,
         "version": state.settings.version,
         "health": "/api/health",
-    }))
+    })))
 }
 
 fn round_places(value: f64, places: i32) -> f64 {

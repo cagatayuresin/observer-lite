@@ -118,6 +118,7 @@ CREATE TABLE IF NOT EXISTS monitors (
     last_checked_at TEXT,
     last_response_time_ms INTEGER,
     consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    ssl_notified_on TEXT,
     created_by INTEGER,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
@@ -228,7 +229,34 @@ pub async fn connect(settings: &Settings) -> Result<SqlitePool, AppError> {
         }
         sqlx::query(statement).execute(&pool).await?;
     }
+    remember_existing_ssl_notices(&pool).await?;
     Ok(pool)
+}
+
+/// Old databases predate `ssl_notified_on`. Adding it on an existing file also
+/// marks today, so a restart does not send the SSL mail that already went out.
+async fn remember_existing_ssl_notices(pool: &SqlitePool) -> Result<(), AppError> {
+    match sqlx::query("ALTER TABLE monitors ADD COLUMN ssl_notified_on TEXT")
+        .execute(pool)
+        .await
+    {
+        Ok(_) => {
+            let today = crate::timeutil::now().format("%Y-%m-%d").to_string();
+            sqlx::query("UPDATE monitors SET ssl_notified_on = ? WHERE ssl_check_enabled = 1")
+                .bind(today)
+                .execute(pool)
+                .await?;
+        }
+        Err(err) if err.to_string().to_lowercase().contains("duplicate column") => {}
+        Err(err) => {
+            tracing::error!(error = %err, "ssl notice column");
+            return Err(AppError::new(
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                "Database schema could not be updated",
+            ));
+        }
+    }
+    Ok(())
 }
 
 pub fn flag(value: i64) -> bool {

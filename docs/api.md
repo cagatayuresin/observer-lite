@@ -5,7 +5,7 @@ permalink: /api/
 
 # API
 
-Observer Lite exposes a REST API under `/api`. The running application also provides interactive Swagger documentation at `/api/docs`.
+Observer Lite exposes a REST API under `/api`. There is no Swagger or ReDoc page. `GET /api/docs` answers only when `DEBUG` is true, and then it returns the app name, version, and health path. Leave `DEBUG` off in production. This page is the reference. The liveness check is `GET /api/health`.
 
 ## Authentication
 
@@ -39,8 +39,10 @@ Create a key:
 curl -sS -X POST https://observer.example.com/api/api-keys \
   -H "Authorization: Bearer ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name":"automation"}'
+  -d '{"name":"automation","expires_at":"2026-12-31T23:59:59Z"}'
 ```
+
+`expires_at` is optional. Leave it out and the key stays valid until you delete it. A past date is rejected. After the stored time, requests that use the key get `401` and the message `API key expired`.
 
 The raw key is returned once. Store it immediately.
 

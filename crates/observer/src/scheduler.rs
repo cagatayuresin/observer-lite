@@ -46,13 +46,14 @@ impl Scheduler {
         if !self.enabled {
             return;
         }
+        let replacing = self.jobs.lock().expect("scheduler").contains_key(&id);
         self.remove(id);
         let job = Job::new();
         let stop = Arc::clone(&job.stop);
         let notify = Arc::clone(&job.notify);
         self.jobs.lock().expect("scheduler").insert(id, job);
         let interval = Duration::from_secs(interval_seconds.max(1) as u64);
-        tokio::spawn(monitor_loop(state, id, interval, stop, notify));
+        tokio::spawn(monitor_loop(state, id, interval, stop, notify, !replacing));
     }
 
     pub fn pause(&self, id: i64) {
@@ -96,7 +97,14 @@ async fn monitor_loop(
     interval: Duration,
     stop: Arc<AtomicBool>,
     notify: Arc<Notify>,
+    immediate: bool,
 ) {
+    if !immediate {
+        tokio::select! {
+            _ = notify.notified() => return,
+            _ = tokio::time::sleep(interval) => {}
+        }
+    }
     loop {
         if stop.load(Ordering::SeqCst) {
             break;

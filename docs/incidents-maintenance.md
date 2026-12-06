@@ -54,9 +54,9 @@ Fields:
 | Name | Human-readable reason, such as `Database upgrade`. |
 | Starts at | Beginning of the maintenance period. |
 | Ends at | End of the maintenance period. |
-| Repeat cron | Optional cron expression for repeating windows. |
-| Suppress alerts | Whether matching checks should suppress notifications. |
-| Monitor IDs | Monitors affected by the window. |
+| Repeat cron | Stored on the window. Observer Lite does not evaluate it yet, so a window runs only between its start and end. |
+| Suppress alerts | When this is on, linked monitors are not checked while the window is active. When it is off, checks continue and alerts can still fire. |
+| Monitor IDs | Monitors covered by the window. A window with no monitors changes nothing. |
 
 ## Creating a Window
 
@@ -68,13 +68,15 @@ Fields:
 
 ## How Checks Behave During Maintenance
 
-When a monitor is inside an active maintenance window with suppression enabled, scheduled checks are skipped for alerting purposes. This prevents planned downtime from opening noisy incidents.
+While a window is active, suppression is on, and the monitor is linked to that window, Observer Lite skips the scheduled check. It does not open an incident, send a down alert, or refresh the status. The monitor stays on its last status. There is no separate maintenance status.
+
+A manual check from the monitor page still runs. A window that does not list the monitor, or that has suppression turned off, does not skip anything.
 
 ## Suggested Practices
 
 - Give maintenance windows descriptive names.
 - Keep windows as short as practical.
-- Use monitor groups to make selection easier.
+- Tick every monitor the window should cover. An empty selection does nothing.
 - Create windows before deploying risky infrastructure changes.
 - Review old windows periodically.
 

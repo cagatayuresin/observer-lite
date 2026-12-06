@@ -24,6 +24,8 @@ nav:
     url: /monitors/
   - title: Notifications
     url: /notifications/
+  - title: Email Templates
+    url: /email-templates/
   - title: Incidents & Maintenance
     url: /incidents-maintenance/
   - title: API

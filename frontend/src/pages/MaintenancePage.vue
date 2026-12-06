@@ -10,7 +10,8 @@
         <div class="flex-1">
           <p class="text-sm font-medium text-white">{{ w.name }}</p>
           <p class="text-xs text-slate-500">{{ fmtDate(w.starts_at) }} → {{ fmtDate(w.ends_at) }}</p>
-          <p class="text-xs text-slate-600">{{ w.monitor_ids.length }} monitors</p>
+          <p class="text-xs text-slate-600">{{ monitorLabel(w.monitor_ids) }}</p>
+          <p v-if="w.suppress_alerts" class="text-xs text-mist">Alerts suppressed while this window is active</p>
         </div>
         <span :class="isActive(w) ? 'badge-warning' : 'badge-paused'">{{ isActive(w) ? 'Active' : 'Inactive' }}</span>
         <button class="btn-ghost text-xs text-red-400" @click="deleteWindow(w.id)">Delete</button>
@@ -44,6 +45,16 @@
                 </div>
               </div>
             </div>
+            <div>
+              <p class="label">Monitors</p>
+              <div class="max-h-40 space-y-2 overflow-y-auto rounded-lg border border-mist/30 p-3">
+                <label v-for="monitor in monitors" :key="monitor.id" class="flex items-center gap-2 text-sm text-cream">
+                  <input v-model="form.monitor_ids" type="checkbox" :value="monitor.id" class="accent-brand-500" />
+                  <span class="truncate">{{ monitor.name }}</span>
+                </label>
+                <p v-if="!monitors.length" class="text-xs text-mist">No monitors yet.</p>
+              </div>
+            </div>
             <label class="flex items-center gap-2 cursor-pointer" for="maintenance-suppress">
               <input id="maintenance-suppress" type="checkbox" v-model="form.suppress_alerts" class="accent-brand-500" />
               <span class="text-sm text-slate-300">Suppress alerts during window</span>
@@ -62,19 +73,32 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { maintenanceApi } from '@/api/index'
+import { monitorsApi } from '@/api/monitors'
 import { useToastStore } from '@/stores/toast'
 
 const toast = useToastStore()
 const windows = ref<{ id: number; name: string; starts_at: string; ends_at: string; monitor_ids: number[]; suppress_alerts: boolean }[]>([])
+const monitors = ref<{ id: number; name: string }[]>([])
 const showForm = ref(false)
-const form = ref({ name: '', start_date: '', start_time: '00:00', end_date: '', end_time: '00:00', suppress_alerts: true })
+const form = ref({ name: '', start_date: '', start_time: '00:00', end_date: '', end_time: '00:00', suppress_alerts: true, monitor_ids: [] as number[] })
 
 onMounted(load)
 async function load() {
-  const { data } = await maintenanceApi.list()
-  windows.value = data
+  try {
+    const [windowsResp, monitorsResp] = await Promise.all([maintenanceApi.list(), monitorsApi.list()])
+    windows.value = windowsResp.data
+    monitors.value = monitorsResp.data
+  } catch {
+    toast.error('Failed to load maintenance windows')
+  }
 }
-function openForm() { form.value = { name: '', start_date: '', start_time: '00:00', end_date: '', end_time: '00:00', suppress_alerts: true }; showForm.value = true }
+function openForm() { form.value = { name: '', start_date: '', start_time: '00:00', end_date: '', end_time: '00:00', suppress_alerts: true, monitor_ids: [] }; showForm.value = true }
+function monitorLabel(ids: number[]) {
+  const names = ids.map((id) => monitors.value.find((item) => item.id === id)?.name).filter(Boolean)
+  if (!ids.length) return 'No monitors'
+  const count = ids.length === 1 ? '1 monitor' : `${ids.length} monitors`
+  return names.length ? `${count}: ${names.join(', ')}` : count
+}
 function isActive(w: typeof windows.value[number]) {
   const now = Date.now()
   return new Date(w.starts_at).getTime() <= now && now <= new Date(w.ends_at).getTime()
@@ -96,6 +120,10 @@ async function saveWindow() {
     toast.error('Bitiş zamanı başlangıçtan sonra olmalıdır')
     return
   }
+  if (!form.value.monitor_ids.length) {
+    toast.error('Select at least one monitor')
+    return
+  }
 
   try {
     await maintenanceApi.create({ 
@@ -103,7 +131,7 @@ async function saveWindow() {
       suppress_alerts: form.value.suppress_alerts,
       starts_at: startsAt.toISOString(), 
       ends_at: endsAt.toISOString(),
-      monitor_ids: []
+      monitor_ids: form.value.monitor_ids,
     })
     toast.success('Maintenance window created')
     showForm.value = false

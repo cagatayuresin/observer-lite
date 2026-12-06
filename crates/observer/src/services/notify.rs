@@ -40,8 +40,15 @@ pub async fn notify_down(
 ) {
     let reason = root_cause.unwrap_or("Unknown");
     let subject = format!("[DOWN] {name} is DOWN");
-    let html = format!(
-        "<h2>Monitor Down: {name}</h2><p><b>URL:</b> {url}</p><p><b>Time:</b> {started_at} UTC</p><p><b>Reason:</b> {reason}</p>"
+    let html = super::mailtmpl::render(
+        "down",
+        &[
+            ("title", &subject),
+            ("name", name),
+            ("url", url),
+            ("started_at", started_at),
+            ("reason", reason),
+        ],
     );
     let text =
         format!("🔴 <b>{name}</b> is DOWN\nURL: {url}\nReason: {reason}\nTime: {started_at} UTC");
@@ -58,8 +65,15 @@ pub async fn notify_recovery(
 ) {
     let duration = format_duration(duration_seconds);
     let subject = format!("[UP] {name} recovered");
-    let html = format!(
-        "<h2>Monitor Recovered: {name}</h2><p><b>URL:</b> {url}</p><p><b>Recovered at:</b> {resolved_at} UTC</p><p><b>Downtime:</b> {duration}</p>"
+    let html = super::mailtmpl::render(
+        "recovery",
+        &[
+            ("title", &subject),
+            ("name", name),
+            ("url", url),
+            ("resolved_at", resolved_at),
+            ("duration", &duration),
+        ],
     );
     let text = format!("🟢 <b>{name}</b> is UP again\nURL: {url}\nDowntime: {duration}\nRecovered: {resolved_at} UTC");
     dispatch(state, monitor_id, "on_recovery", &subject, &html, &text).await;
@@ -72,9 +86,16 @@ pub async fn notify_ssl_warning(
     url: &str,
     days: i64,
 ) {
+    let days_text = days.to_string();
     let subject = format!("[SSL] {name} certificate expires in {days} days");
-    let html = format!(
-        "<h2>SSL Warning: {name}</h2><p>Certificate expires in <b>{days} days</b>.</p><p><b>URL:</b> {url}</p>"
+    let html = super::mailtmpl::render(
+        "ssl",
+        &[
+            ("title", &subject),
+            ("name", name),
+            ("url", url),
+            ("days", &days_text),
+        ],
     );
     let text =
         format!("⚠️ <b>SSL Warning</b>: {name}\nCertificate expires in {days} days\nURL: {url}");

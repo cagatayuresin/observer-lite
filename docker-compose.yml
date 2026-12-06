@@ -12,6 +12,9 @@ services:
       PORT: "3000"
       SECRET_KEY: "change-this-to-a-long-random-secret-key"
       DATABASE_PATH: "/data/observer.db"
+      # One process. Tokio uses the CPU count for requests.
+      # This caps how many monitor checks run at the same time.
+      MAX_CONCURRENT_CHECKS: "32"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 30s

@@ -29,7 +29,16 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    tracing::info!(%address, version = %state.settings.version, "Observer Lite listening");
+    let workers = std::thread::available_parallelism()
+        .map(|count| count.get())
+        .unwrap_or(1);
+    tracing::info!(
+        %address,
+        version = %state.settings.version,
+        worker_threads = workers,
+        max_concurrent_checks = state.settings.max_concurrent_checks,
+        "Observer Lite listening. One process serves the API. Async workers follow the CPU count. MAX_CONCURRENT_CHECKS caps simultaneous monitor checks."
+    );
     let scheduler = state.scheduler.clone();
     let shutdown = async move {
         let _ = tokio::signal::ctrl_c().await;

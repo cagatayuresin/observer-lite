@@ -184,8 +184,14 @@ async fn test_channel(
             send_email(
                 &state,
                 &row.3,
-                "Observer-Lite Test",
-                "<p>Test notification from Observer-Lite.</p>",
+                "Observer Lite test",
+                &crate::services::mailtmpl::render(
+                    "test",
+                    &[
+                        ("title", "Observer Lite test"),
+                        ("body", "This channel can deliver mail."),
+                    ],
+                ),
             )
             .await
         }

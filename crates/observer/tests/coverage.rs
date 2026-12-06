@@ -133,9 +133,8 @@ async fn routes_checks_and_notifications() {
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
-    let (status, docs) = call(&test.app, "GET", "/api/docs", None, None).await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(docs["title"], "Observer Lite");
+    let (status, _) = call(&test.app, "GET", "/api/docs", None, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, _) = call(&test.app, "GET", "/", None, None).await;
     assert_eq!(status, StatusCode::OK);
     let (status, _) = call(&test.app, "GET", "/dashboard", None, None).await;

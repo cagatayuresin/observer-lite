@@ -86,9 +86,15 @@ async fn check_inner(state: &AppState, monitor_id: i64) -> Result<(), AppError> 
         outcome.is_ssl_valid = Some(info.is_valid);
         outcome.ssl_expiry_days = info.days;
         if let Some(days) = info.days {
-            if days <= monitor.ssl_expiry_warning_days {
-                notify_ssl_warning(state, monitor.id, &monitor.name, &monitor.url, days).await;
-            }
+            notify_ssl_if_due(
+                state,
+                monitor.id,
+                &monitor.name,
+                &monitor.url,
+                days,
+                monitor.ssl_expiry_warning_days,
+            )
+            .await;
         }
     }
     process_result(state, &monitor, outcome).await
@@ -284,7 +290,8 @@ pub async fn in_maintenance(pool: &SqlitePool, monitor_id: i64) -> Result<bool, 
     let found: Option<(i64,)> = sqlx::query_as(
         "SELECT w.id FROM maintenance_windows w
          JOIN maintenance_window_monitors m ON m.window_id = w.id
-         WHERE m.monitor_id = ? AND w.starts_at <= ? AND w.ends_at >= ?
+         WHERE m.monitor_id = ? AND w.suppress_alerts = 1
+           AND w.starts_at <= ? AND w.ends_at >= ?
          LIMIT 1",
     )
     .bind(monitor_id)
@@ -293,6 +300,46 @@ pub async fn in_maintenance(pool: &SqlitePool, monitor_id: i64) -> Result<bool, 
     .fetch_optional(pool)
     .await?;
     Ok(found.is_some())
+}
+
+async fn notify_ssl_if_due(
+    state: &AppState,
+    id: i64,
+    name: &str,
+    url: &str,
+    days: i64,
+    warning_days: i64,
+) {
+    if days > warning_days {
+        let _ = sqlx::query(
+            "UPDATE monitors SET ssl_notified_on = NULL WHERE id = ? AND ssl_notified_on IS NOT NULL",
+        )
+        .bind(id)
+        .execute(&state.db)
+        .await;
+        return;
+    }
+    match claim_ssl_notice(&state.db, id).await {
+        Ok(true) => notify_ssl_warning(state, id, name, url, days).await,
+        Ok(false) => {}
+        Err(err) => {
+            tracing::error!(monitor_id = id, error = %err.detail, "ssl notice was not recorded")
+        }
+    }
+}
+
+async fn claim_ssl_notice(pool: &SqlitePool, id: i64) -> Result<bool, AppError> {
+    let today = now().format("%Y-%m-%d").to_string();
+    let changed = sqlx::query(
+        "UPDATE monitors SET ssl_notified_on = ? WHERE id = ? AND (ssl_notified_on IS NULL OR ssl_notified_on != ?)",
+    )
+    .bind(&today)
+    .bind(id)
+    .bind(&today)
+    .execute(pool)
+    .await?
+    .rows_affected();
+    Ok(changed == 1)
 }
 
 pub async fn run_daily_ssl_scan(state: &AppState) {
@@ -314,9 +361,42 @@ pub async fn run_daily_ssl_scan(state: &AppState) {
     for (id, name, url, warning_days) in rows {
         let info = ssl_check(&url).await;
         if let Some(days) = info.days {
-            if days <= warning_days {
-                notify_ssl_warning(state, id, &name, &url, days).await;
-            }
+            notify_ssl_if_due(state, id, &name, &url, days, warning_days).await;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::claim_ssl_notice;
+    use crate::config::Settings;
+    use crate::db::connect;
+
+    #[tokio::test]
+    async fn ssl_notice_is_once_per_day() {
+        let path = std::env::temp_dir().join(format!(
+            "observer-ssl-{}-{}.db",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let pool = connect(&Settings::for_test(path.to_string_lossy().to_string()))
+            .await
+            .unwrap();
+        sqlx::query(
+            "INSERT INTO monitors (name, url, created_at, updated_at) VALUES ('s', 'https://example.com', 't', 't')",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        let id: (i64,) = sqlx::query_as("SELECT id FROM monitors")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert!(claim_ssl_notice(&pool, id.0).await.unwrap());
+        assert!(!claim_ssl_notice(&pool, id.0).await.unwrap());
+        let _ = std::fs::remove_file(&path);
     }
 }
